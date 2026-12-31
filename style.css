@@ -33,3 +33,10 @@ body:has(#talk:not([hidden])){padding-bottom:150px}
 .msg{text-align:center}.msg p{font-weight:600;line-height:1.8}.msg div{display:flex;gap:10px;margin-top:8px}
 .msg button[value=ok]{background:var(--ready);color:#15102b;border-color:var(--ready)}
 .msg button[value=no]{color:var(--text)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;display:block}
+button[data-i],.row button{display:inline-flex;justify-content:center;align-items:center;min-width:46px;min-height:44px}
+[data-a=del],[data-del]{color:var(--movie)}
+.picks{display:flex;flex-wrap:wrap;gap:6px 14px;width:100%;font-size:.75rem;color:var(--mute);padding-bottom:8px;border-bottom:1px solid var(--line)}
+.picks label{display:flex;align-items:center;gap:5px}
+.picks input{flex:none;min-width:0;width:16px;height:16px}
+#snd{display:inline-flex;justify-content:center;align-items:center;min-width:46px;min-height:44px}
