@@ -45,3 +45,13 @@ function secs(){
 }
 // القسم الأول يعرض كل القاعات إلا ما يُلغى، وباقي الأقسام تعرض المحدد فقط
 const inSec=(s,id)=>s==1?!data.x1?.[id]:!!data.sections?.['s'+s]?.[id];
+// رسالة بتصميم الموقع بدل نوافذ المتصفح
+function ask(text,yesNo){
+ return new Promise(done=>{
+  const d=document.createElement('dialog');d.className='msg';
+  d.innerHTML=`<p>${esc(text)}</p><div><button value="ok">${yesNo?'تأكيد':'حسناً'}</button>${yesNo?'<button value="no">إلغاء</button>':''}</div>`;
+  d.onclick=e=>{if(e.target.value)d.close(e.target.value)};
+  d.onclose=()=>{d.remove();done(d.returnValue==='ok')};
+  document.body.append(d);d.showModal();
+ });
+}

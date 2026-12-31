@@ -41,9 +41,9 @@ onData=()=>{
  fresh.forEach(chime);
 };
 const go=()=>{prev={};if(data)onData()};
-$('#grid').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+$('#grid').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.sec){unlock();
-  if(confirm('تثبيت هذا الجهاز على '+b.querySelector('b').textContent+'؟')){localStorage.setItem('lock',JSON.stringify({s:b.dataset.sec,g:data.gen||0}));go()}
+  if(await ask('تثبيت هذا الجهاز على '+b.querySelector('b').textContent+'؟',true)){localStorage.setItem('lock',JSON.stringify({s:b.dataset.sec,g:data.gen||0}));go()}
   return}
  cur=b.dataset.id;$('#title').textContent=data.halls[cur].name;$('#dlg').showModal()};
 $('#dlg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s&&data.halls[cur])save('/halls/'+cur+'/status',b.dataset.s);$('#dlg').close()};
