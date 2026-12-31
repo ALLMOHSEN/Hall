@@ -1,16 +1,18 @@
 (()=>{
-const me=sec||'1',sid=Math.random().toString(36).slice(2);
-const NAME={1:'القسم الرئيسي',2:'القسم 2',3:'القسم 3'};
+let me=null,sig='';const sid=Math.random().toString(36).slice(2);
+const nameOf=n=>secs().find(s=>s.n==n)?.name||'قسم';
 const perm=s=>data?.talk?.['p'+s]||'talk';
 const bar=document.createElement('div');bar.id='talk';bar.hidden=true;
-bar.innerHTML=`<button id="mic">🎙️ فتح المايك</button><select id="to"><option value="all">إلى كل الأقسام</option>${[1,2,3].filter(s=>s!=me).map(s=>`<option value="${s}">إلى ${NAME[s]}</option>`).join('')}</select><small id="who"></small>`;
+bar.innerHTML=`<button id="mic">🎙️ فتح المايك</button><select id="to"></select><small id="who"></small>`;
 document.body.append(bar);
 const say=t=>$('#who').textContent=t;
-const unlock=()=>{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume()};
 let on=false,busy=false,stream,rec,timer;
 function ui(){
- const p=perm(me);
- bar.hidden=!data||p==='off';
+ if(me!==sec){stop();me=sec;say('')}
+ const others=secs().filter(s=>s.n!=me&&!s.hidden),k=JSON.stringify(others);
+ if(k!==sig){sig=k;const v=$('#to').value;$('#to').innerHTML='<option value="all">إلى كل الأقسام</option>'+others.map(s=>`<option value="${s.n}">إلى ${esc(s.name)}</option>`).join('');$('#to').value=v;if(!$('#to').value)$('#to').value='all'}
+ const p=me?perm(me):'off';
+ bar.hidden=p==='off';
  $('#mic').hidden=$('#to').hidden=p!=='talk';
  if(on&&p!=='talk')stop();
  if(!DB){$('#mic').disabled=true;say('الهوكي توكي يحتاج رابط Firebase')}
@@ -47,15 +49,17 @@ function play(m){
   const buf=await audio.decodeAudioData(Uint8Array.from(atob(m.a),c=>c.charCodeAt(0)).buffer);
   const s=audio.createBufferSource();s.buffer=buf;s.connect(audio.destination);
   next=Math.max(next,audio.currentTime);s.start(next);next+=buf.duration;
-  say('🔊 '+NAME[m.from]+' يتكلم');s.onended=()=>{if(audio.currentTime>=next-.1)say('')};
+  say('🔊 '+nameOf(m.from)+' يتكلم');s.onended=()=>{if(audio.currentTime>=next-.1)say('')};
  }).catch(()=>say('تعذر تشغيل الصوت على هذا الجهاز'));
 }
 if(DB)new EventSource(DB+'/voice.json?orderBy="$key"&limitToLast=1').addEventListener('put',e=>{
  const {path,data:m}=JSON.parse(e.data);
- if(path==='/'||!m?.a||m.sid===sid||perm(me)==='off'||perm(m.from)!=='talk'||(m.to!=='all'&&m.to!==me))return;
+ if(path==='/'||!m?.a||m.sid===sid||!me||perm(me)==='off'||perm(m.from)!=='talk'||(m.to!=='all'&&m.to!==me))return;
+ if(muted)return say('🔇 الصوت مغلق');
  if(!audio||audio.state!=='running')return say('اضغط "تشغيل الصوت" لتسمع');
  play(m);
 });
 const prevOn=onData;onData=()=>{prevOn();ui()};
+addEventListener('hashchange',()=>{if(data)ui()});
 if(data)ui();
 })();

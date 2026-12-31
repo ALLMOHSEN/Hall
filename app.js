@@ -37,3 +37,11 @@ function start(){
  if(DB){const s=new EventSource(DB+'/cinema.json');s.addEventListener('put',load);s.addEventListener('patch',load);s.onerror=()=>net('إعادة الاتصال...')}
  else addEventListener('storage',load);
 }
+// الأقسام: الثلاثة الأساسية مع ما يضيفه الأدمن
+function secs(){
+ const o={s1:{n:1,name:'القسم الأول'},s2:{n:2,name:'القسم الثاني'},s3:{n:3,name:'القسم الثالث'}};
+ for(const [k,v] of Object.entries(data?.secs||{}))o[k]={...o[k],...v};
+ return Object.values(o).sort((a,b)=>a.n-b.n);
+}
+// القسم الأول يعرض كل القاعات إلا ما يُلغى، وباقي الأقسام تعرض المحدد فقط
+const inSec=(s,id)=>s==1?!data.x1?.[id]:!!data.sections?.['s'+s]?.[id];
