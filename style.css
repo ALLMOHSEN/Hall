@@ -27,3 +27,6 @@ section{background:var(--card);border:1px solid var(--line);border-radius:18px;p
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .row input{flex:1;min-width:120px;background:var(--bg)}
 [hidden]{display:none!important}
+#talk{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+#mic.on{background:var(--movie);color:#15102b}
+body:has(#talk:not([hidden])){padding-bottom:150px}
