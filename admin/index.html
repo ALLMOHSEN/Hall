@@ -4,12 +4,10 @@
 <section id="gate"><h2>أدخل رمز الدخول</h2><div class="row"><input id="pin" type="password" inputmode="numeric"><button id="go">دخول</button></div></section>
 <div id="panel" hidden>
 <section><h2>رابط المزامنة (Firebase)</h2><div class="row"><input id="db" dir="ltr" placeholder="https://xxxx-default-rtdb.firebaseio.com"><button id="saveDb">حفظ الرابط</button></div>
-<h2>روابط الأجهزة</h2><div class="row"><input id="ul" dir="ltr" readonly><button data-copy="ul">نسخ الرابط الرئيسي</button></div>
-<div class="row"><input id="l2" dir="ltr" readonly><button data-copy="l2">نسخ رابط القسم 2</button></div>
-<div class="row"><input id="l3" dir="ltr" readonly><button data-copy="l3">نسخ رابط القسم 3</button></div>
+<h2>روابط الأجهزة</h2><div class="row"><input id="ul" dir="ltr" readonly><button data-copy="ul">نسخ رابط الأقسام</button></div>
 <div class="row"><input id="al" dir="ltr" readonly><button data-copy="al">نسخ رابط الإدارة</button></div></section>
 <section><h2>القاعات</h2><div id="halls"></div><button id="add">+ إضافة قاعة</button> <button id="reset">تصفير كل الحالات</button></section>
-<section><h2>الهوكي توكي</h2><div class="row"><span>القسم الرئيسي</span><select data-p="1"><option value="talk">كلام واستماع</option><option value="listen">استماع فقط</option><option value="off">إلغاء الخاصية</option></select></div><div class="row"><span>القسم 2</span><select data-p="2"><option value="talk">كلام واستماع</option><option value="listen">استماع فقط</option><option value="off">إلغاء الخاصية</option></select></div><div class="row"><span>القسم 3</span><select data-p="3"><option value="talk">كلام واستماع</option><option value="listen">استماع فقط</option><option value="off">إلغاء الخاصية</option></select></div></section>
+<section><h2>الأقسام والهوكي توكي</h2><div id="secs"></div><button id="addSec">+ إضافة قسم</button></section>
 <section><h2>تغيير رمز الدخول</h2><div class="row"><input id="np" type="password" placeholder="4 أرقام أو أكثر"><button id="savePin">حفظ الرمز</button></div></section>
 </div></main>
 <script src="../app.js"></script><script>
@@ -19,18 +17,24 @@ let open=false;
 async function render(){
  if(!open&&sessionStorage.getItem('k')===await good())open=true;
  $('#gate').hidden=open;$('#panel').hidden=!open;
- document.querySelectorAll('[data-p]').forEach(e=>e.value=data.talk?.['p'+e.dataset.p]||'talk');
- if(!open||$('#halls').contains(document.activeElement))return;
- $('#halls').innerHTML=list().map(([id,h])=>`<div class="row" data-id="${esc(id)}"><input value="${esc(h.name)}"><button data-a="hide">${h.hidden?'إظهار':'إخفاء'}</button><button data-a="del">حذف</button>${[2,3].map(s=>`<label><input type="checkbox" data-s="${s}" ${data.sections?.['s'+s]?.[id]?'checked':''}> القسم ${s}</label>`).join('')}</div>`).join('');
+ if(!open||$('#halls').contains(document.activeElement)||$('#secs').contains(document.activeElement))return;
+ $('#secs').innerHTML=secs().map(s=>`<div class="row" data-n="${s.n}"><input value="${esc(s.name)}"><select>${[['talk','كلام واستماع'],['listen','استماع فقط'],['off','إلغاء الخاصية']].map(([v,t])=>`<option value="${v}" ${(data.talk?.['p'+s.n]||'talk')===v?'selected':''}>${t}</option>`).join('')}</select><button>${s.hidden?'إظهار':'إخفاء'}</button></div>`).join('');
+ $('#halls').innerHTML=list().map(([id,h])=>`<div class="row" data-id="${esc(id)}"><input value="${esc(h.name)}"><button data-a="hide">${h.hidden?'إظهار':'إخفاء'}</button><button data-a="del">حذف</button>${secs().map(s=>`<label><input type="checkbox" data-s="${s.n}" ${inSec(s.n,id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</div>`).join('');
 }
 onData=render;
-document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>save('/talk/p'+e.dataset.p,e.value));
+const secPath=(s,k)=>save('/secs/s'+s.n+'/'+k,s[k]);
+const secOf=e=>({...secs().find(s=>s.n==e.target.closest('[data-n]').dataset.n)});
+$('#secs').onchange=e=>{const s=secOf(e),t=e.target;t.blur();
+ if(t.tagName==='SELECT')return save('/talk/p'+s.n,t.value);
+ if(t.value.trim()){s.name=t.value.trim();secPath(s,'name');secPath(s,'n')}};
+$('#secs').onclick=e=>{if(e.target.tagName!=='BUTTON')return;const s=secOf(e);e.target.blur();s.hidden=!s.hidden;secPath(s,'hidden');secPath(s,'n')};
+$('#addSec').onclick=()=>{const n=Math.max(...secs().map(s=>s.n))+1;save('/secs/s'+n,{n,name:'قسم '+n})};
 $('#go').onclick=async()=>{if(!data)return;const k=await hash($('#pin').value);if(k===await good()){sessionStorage.setItem('k',k);render()}else alert('الرمز غير صحيح')};
 $('#halls').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('[data-id]').dataset.id;e.target.blur();
  if(a==='hide')save('/halls/'+id+'/hidden',!data.halls[id].hidden);
- else if(confirm('حذف القاعة نهائياً؟')){[2,3].forEach(s=>save('/sections/s'+s+'/'+id,null));save('/halls/'+id,null)}};
+ else if(confirm('حذف القاعة نهائياً؟')){secs().forEach(s=>save(s.n==1?'/x1/'+id:'/sections/s'+s.n+'/'+id,null));save('/halls/'+id,null)}};
 $('#halls').onchange=e=>{const t=e.target,id=t.closest('[data-id]').dataset.id;t.blur();
- if(t.dataset.s)return save('/sections/s'+t.dataset.s+'/'+id,t.checked||null);
+ if(t.dataset.s)return t.dataset.s==='1'?save('/x1/'+id,!t.checked||null):save('/sections/s'+t.dataset.s+'/'+id,t.checked||null);
  const v=t.value.trim();if(v)save('/halls/'+id+'/name',v)};
 $('#add').onclick=()=>{const n=Math.max(0,...list().map(([,h])=>h.n))+1;save('/halls/h'+n,{n,name:'قاعة '+n,status:'idle',hidden:false})};
 $('#reset').onclick=()=>{if(confirm('تصفير كل الحالات؟'))list().forEach(([id])=>save('/halls/'+id+'/status','idle'))};
@@ -39,7 +43,6 @@ $('#saveDb').onclick=()=>{const v=$('#db').value.trim().replace(/\/$/,'');if(v&&
  v?localStorage.setItem('db',v):localStorage.removeItem('db');history.replaceState(null,'',location.pathname);location.reload()};
 const base=new URL('../',location.href.split('#')[0]).href,q=DB?'#db='+encodeURIComponent(DB):'';
 $('#db').value=DB||'';$('#ul').value=base+q;$('#al').value=base+'admin/'+q;
-[2,3].forEach(s=>$('#l'+s).value=base+'#s='+s+(DB?'&db='+encodeURIComponent(DB):''));
 document.onclick=e=>{const c=e.target.dataset.copy;if(c)navigator.clipboard.writeText($('#'+c).value).then(()=>e.target.textContent='تم النسخ')};
 start();
 </script></body></html>
