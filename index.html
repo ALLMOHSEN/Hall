@@ -1,0 +1,33 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قاعات السينما</title><link rel="stylesheet" href="style.css"></head><body><main>
+<header><div><h1 id="h">قاعات السينما</h1><small id="net"></small></div><button id="snd">🔇 تشغيل الصوت</button></header>
+<div class="grid" id="grid"></div></main>
+<dialog id="dlg"><h2 id="title"></h2>
+<button class="ready" data-s="ready">جاهزة</button><button class="cleaning" data-s="cleaning">تنظيف</button><button class="movie" data-s="movie">فلم</button><button data-s="idle">إلغاء الحالة</button><button id="x">إغلاق</button></dialog>
+<script src="app.js"></script><script>
+let audio,prev={},cur;
+const sec=new URLSearchParams(location.hash.slice(1)).get('s');
+const mine=id=>!sec||!!data.sections?.['s'+sec]?.[id];
+if(sec)$('#h').textContent='القسم '+sec;
+addEventListener('hashchange',()=>location.reload());
+function chime(name){
+ if(!audio)return;
+ [660,880,1320].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.18;
+  o.frequency.value=f;g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.001,t+.6);
+  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.6)});
+ if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(name+' جاهزة');u.lang='ar';setTimeout(()=>speechSynthesis.speak(u),800)}
+}
+$('#snd').onclick=()=>{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();$('#snd').textContent='🔊 الصوت يعمل';chime('القاعة')};
+onData=()=>{
+ const fresh=[];
+ $('#grid').innerHTML=list().filter(([id,h])=>!h.hidden&&mine(id)).map(([id,h])=>{
+  const now=prev[id]&&prev[id]!=='ready'&&h.status==='ready';if(now)fresh.push(h.name);
+  return `<button class="hall ${h.status} ${now?'flash':''}" data-id="${esc(id)}"><i></i><b>${esc(h.name)}</b><span>${LABEL[h.status]}</span></button>`}).join('');
+ if(!$('#grid').innerHTML)$('#grid').innerHTML='<small>لا توجد قاعات محددة، اخترها من لوحة التحكم</small>';
+ prev=Object.fromEntries(list().map(([id,h])=>[id,h.status]));
+ fresh.forEach(chime);
+};
+$('#grid').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;cur=b.dataset.id;$('#title').textContent=data.halls[cur].name;$('#dlg').showModal()};
+$('#dlg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s&&data.halls[cur])save('/halls/'+cur+'/status',b.dataset.s);$('#dlg').close()};
+start();
+</script></body></html>
