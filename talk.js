@@ -60,6 +60,5 @@ if(DB)new EventSource(DB+'/voice.json?orderBy="$key"&limitToLast=1').addEventLis
  play(m);
 });
 const prevOn=onData;onData=()=>{prevOn();ui()};
-addEventListener('hashchange',()=>{if(data)ui()});
 if(data)ui();
 })();
