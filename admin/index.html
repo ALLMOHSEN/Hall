@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لوحة التحكم</title><link rel="stylesheet" href="../style.css"></head><body><main>
-<header><div><h1>لوحة التحكم</h1><small id="net"></small></div></header>
+<title>لوحة التحكم</title><link rel="stylesheet" href="../style.css?v=3"></head><body><main>
+<header><div><h1>لوحة التحكم</h1><small id="net"></small> <small>· إصدار 3</small></div></header>
 <section id="gate"><h2>أدخل رمز الدخول</h2><div class="row"><input id="pin" type="password" inputmode="numeric"><button id="go">دخول</button></div></section>
 <div id="panel" hidden>
 <section><h2>رابط المزامنة (Firebase)</h2><div class="row"><input id="db" dir="ltr" placeholder="https://xxxx-default-rtdb.firebaseio.com"><button id="saveDb">حفظ الرابط</button></div>
@@ -10,7 +10,7 @@
 <section><h2>الأقسام والهوكي توكي</h2><div id="secs"></div><button id="addSec">+ إضافة قسم</button> <button id="unlockAll">فك قفل كل الأجهزة</button></section>
 <section><h2>تغيير رمز الدخول</h2><div class="row"><input id="np" type="password" placeholder="4 أرقام أو أكثر"><button id="savePin">حفظ الرمز</button></div></section>
 </div></main>
-<script src="../app.js"></script><script>
+<script src="../app.js?v=3"></script><script>
 const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cinema:'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const good=async()=>data.pin||hash('1234');
 let open=false;
@@ -18,7 +18,7 @@ async function render(){
  if(!open&&sessionStorage.getItem('k')===await good())open=true;
  $('#gate').hidden=open;$('#panel').hidden=!open;
  if(!open||$('#halls').contains(document.activeElement)||$('#secs').contains(document.activeElement))return;
- $('#secs').innerHTML=secs().map(s=>`<div class="row" data-n="${s.n}"><input value="${esc(s.name)}"><select>${[['talk','كلام واستماع'],['listen','استماع فقط'],['off','إلغاء الخاصية']].map(([v,t])=>`<option value="${v}" ${(data.talk?.['p'+s.n]||'talk')===v?'selected':''}>${t}</option>`).join('')}</select><button>${s.hidden?'إظهار':'إخفاء'}</button></div>`).join('');
+ $('#secs').innerHTML=secs().map(s=>`<div class="row" data-n="${s.n}"><input value="${esc(s.name)}"><select>${[['talk','كلام واستماع'],['listen','استماع فقط'],['off','إلغاء الخاصية']].map(([v,t])=>`<option value="${v}" ${(data.talk?.['p'+s.n]||'talk')===v?'selected':''}>${t}</option>`).join('')}</select><button>${s.hidden?'إظهار':'إخفاء'}</button><button data-del>حذف</button></div>`).join('');
  $('#halls').innerHTML=list().map(([id,h])=>`<div class="row" data-id="${esc(id)}"><input value="${esc(h.name)}"><button data-a="hide">${h.hidden?'إظهار':'إخفاء'}</button><button data-a="del">حذف</button>${secs().map(s=>`<label><input type="checkbox" data-s="${s.n}" ${inSec(s.n,id)?'checked':''}> ${esc(s.name)}</label>`).join('')}</div>`).join('');
 }
 onData=render;
@@ -27,9 +27,11 @@ const secOf=e=>({...secs().find(s=>s.n==e.target.closest('[data-n]').dataset.n)}
 $('#secs').onchange=e=>{const s=secOf(e),t=e.target;t.blur();
  if(t.tagName==='SELECT')return save('/talk/p'+s.n,t.value);
  if(t.value.trim()){s.name=t.value.trim();secPath(s,'name');secPath(s,'n')}};
-$('#secs').onclick=e=>{if(e.target.tagName!=='BUTTON')return;const s=secOf(e);e.target.blur();s.hidden=!s.hidden;secPath(s,'hidden');secPath(s,'n')};
+$('#secs').onclick=async e=>{if(e.target.tagName!=='BUTTON')return;const s=secOf(e),del='del' in e.target.dataset;e.target.blur();
+ if(del){if(await ask('حذف '+s.name+' نهائياً؟',true)){save('/secs/s'+s.n+'/deleted',true);save('/sections/s'+s.n,null);save('/talk/p'+s.n,null);if(s.n==1)save('/x1',null)}return}
+ s.hidden=!s.hidden;secPath(s,'hidden');secPath(s,'n')};
 $('#unlockAll').onclick=async()=>{if(await ask('سيختار كل جهاز قسمه من جديد، متابعة؟',true))save('/gen',(data.gen||0)+1)};
-$('#addSec').onclick=()=>{const n=Math.max(...secs().map(s=>s.n))+1;save('/secs/s'+n,{n,name:'قسم '+n})};
+$('#addSec').onclick=()=>{const n=Math.max(0,...secs().map(s=>s.n))+1;save('/secs/s'+n,{n,name:'قسم '+n})};
 $('#go').onclick=async()=>{if(!data)return;const k=await hash($('#pin').value);if(k===await good()){sessionStorage.setItem('k',k);render()}else ask('الرمز غير صحيح')};
 $('#halls').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('[data-id]').dataset.id;e.target.blur();
  if(a==='hide')save('/halls/'+id+'/hidden',!data.halls[id].hidden);
