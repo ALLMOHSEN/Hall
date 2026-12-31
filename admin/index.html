@@ -1,0 +1,45 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة التحكم</title><link rel="stylesheet" href="../style.css"></head><body><main>
+<header><div><h1>لوحة التحكم</h1><small id="net"></small></div></header>
+<section id="gate"><h2>أدخل رمز الدخول</h2><div class="row"><input id="pin" type="password" inputmode="numeric"><button id="go">دخول</button></div></section>
+<div id="panel" hidden>
+<section><h2>رابط المزامنة (Firebase)</h2><div class="row"><input id="db" dir="ltr" placeholder="https://xxxx-default-rtdb.firebaseio.com"><button id="saveDb">حفظ الرابط</button></div>
+<h2>روابط الأجهزة</h2><div class="row"><input id="ul" dir="ltr" readonly><button data-copy="ul">نسخ الرابط الرئيسي</button></div>
+<div class="row"><input id="l2" dir="ltr" readonly><button data-copy="l2">نسخ رابط القسم 2</button></div>
+<div class="row"><input id="l3" dir="ltr" readonly><button data-copy="l3">نسخ رابط القسم 3</button></div>
+<div class="row"><input id="al" dir="ltr" readonly><button data-copy="al">نسخ رابط الإدارة</button></div></section>
+<section><h2>القاعات</h2><div id="halls"></div><button id="add">+ إضافة قاعة</button> <button id="reset">تصفير كل الحالات</button></section>
+<section><h2>الهوكي توكي</h2><div class="row"><span>القسم الرئيسي</span><select data-p="1"><option value="talk">كلام واستماع</option><option value="listen">استماع فقط</option><option value="off">إلغاء الخاصية</option></select></div><div class="row"><span>القسم 2</span><select data-p="2"><option value="talk">كلام واستماع</option><option value="listen">استماع فقط</option><option value="off">إلغاء الخاصية</option></select></div><div class="row"><span>القسم 3</span><select data-p="3"><option value="talk">كلام واستماع</option><option value="listen">استماع فقط</option><option value="off">إلغاء الخاصية</option></select></div></section>
+<section><h2>تغيير رمز الدخول</h2><div class="row"><input id="np" type="password" placeholder="4 أرقام أو أكثر"><button id="savePin">حفظ الرمز</button></div></section>
+</div></main>
+<script src="../app.js"></script><script>
+const hash=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cinema:'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const good=async()=>data.pin||hash('1234');
+let open=false;
+async function render(){
+ if(!open&&sessionStorage.getItem('k')===await good())open=true;
+ $('#gate').hidden=open;$('#panel').hidden=!open;
+ document.querySelectorAll('[data-p]').forEach(e=>e.value=data.talk?.['p'+e.dataset.p]||'talk');
+ if(!open||$('#halls').contains(document.activeElement))return;
+ $('#halls').innerHTML=list().map(([id,h])=>`<div class="row" data-id="${esc(id)}"><input value="${esc(h.name)}"><button data-a="hide">${h.hidden?'إظهار':'إخفاء'}</button><button data-a="del">حذف</button>${[2,3].map(s=>`<label><input type="checkbox" data-s="${s}" ${data.sections?.['s'+s]?.[id]?'checked':''}> القسم ${s}</label>`).join('')}</div>`).join('');
+}
+onData=render;
+document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>save('/talk/p'+e.dataset.p,e.value));
+$('#go').onclick=async()=>{if(!data)return;const k=await hash($('#pin').value);if(k===await good()){sessionStorage.setItem('k',k);render()}else alert('الرمز غير صحيح')};
+$('#halls').onclick=e=>{const a=e.target.dataset.a;if(!a)return;const id=e.target.closest('[data-id]').dataset.id;e.target.blur();
+ if(a==='hide')save('/halls/'+id+'/hidden',!data.halls[id].hidden);
+ else if(confirm('حذف القاعة نهائياً؟')){[2,3].forEach(s=>save('/sections/s'+s+'/'+id,null));save('/halls/'+id,null)}};
+$('#halls').onchange=e=>{const t=e.target,id=t.closest('[data-id]').dataset.id;t.blur();
+ if(t.dataset.s)return save('/sections/s'+t.dataset.s+'/'+id,t.checked||null);
+ const v=t.value.trim();if(v)save('/halls/'+id+'/name',v)};
+$('#add').onclick=()=>{const n=Math.max(0,...list().map(([,h])=>h.n))+1;save('/halls/h'+n,{n,name:'قاعة '+n,status:'idle',hidden:false})};
+$('#reset').onclick=()=>{if(confirm('تصفير كل الحالات؟'))list().forEach(([id])=>save('/halls/'+id+'/status','idle'))};
+$('#savePin').onclick=async()=>{const v=$('#np').value;if(v.length<4)return alert('الرمز قصير');const k=await hash(v);sessionStorage.setItem('k',k);await save('/pin',k);$('#np').value='';alert('تم تغيير الرمز')};
+$('#saveDb').onclick=()=>{const v=$('#db').value.trim().replace(/\/$/,'');if(v&&!validDb(v))return alert('رابط Firebase غير صحيح');
+ v?localStorage.setItem('db',v):localStorage.removeItem('db');history.replaceState(null,'',location.pathname);location.reload()};
+const base=new URL('../',location.href.split('#')[0]).href,q=DB?'#db='+encodeURIComponent(DB):'';
+$('#db').value=DB||'';$('#ul').value=base+q;$('#al').value=base+'admin/'+q;
+[2,3].forEach(s=>$('#l'+s).value=base+'#s='+s+(DB?'&db='+encodeURIComponent(DB):''));
+document.onclick=e=>{const c=e.target.dataset.copy;if(c)navigator.clipboard.writeText($('#'+c).value).then(()=>e.target.textContent='تم النسخ')};
+start();
+</script></body></html>
